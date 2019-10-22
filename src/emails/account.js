@@ -1,0 +1,26 @@
+const sgMail = require("@sendgrid/mail");
+
+sgMail.setApiKey(process.env.SENDGRIP_API_KEY);
+
+const sendWelcomeEmail = (email, name) => {
+  sgMail.send({
+    to: email,
+    from: "satyaki.r@cumulations.com",
+    subject: "Thanks for joining in",
+    text: `Welcome to the app, ${name}. Let me know how you get along with the app`,
+  });
+};
+
+const sendGoodbyeEmail = (email, name) => {
+  sgMail.send({
+    to: email,
+    from: "satyaki.r@cumulations.com",
+    subject: "Goodbye",
+    text: `Thanks ${name}. Please tell us why are you cancelling you Subscription`,
+  });
+};
+
+module.exports = {
+  sendWelcomeEmail,
+  sendGoodbyeEmail
+};
