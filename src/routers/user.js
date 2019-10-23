@@ -4,19 +4,40 @@ const auth = require("../middleware/auth");
 const router = new express.Router();
 const multer = require("multer");
 const sharp = require("sharp");
+const randomstring = require("randomstring");
 const { sendWelcomeEmail, sendGoodbyeEmail } = require("../emails/account");
 
 router.post("/users", async (req, res) => {
   const user = new User(req.body);
+
+  // Generate Secret Token
+  const secretToken = randomstring.generate();
+  user.secretToken = secretToken;
+
+  // Flag the account as inactive
+  user.active = false;
+
   try {
     await user.save();
-    sendWelcomeEmail(user.email, user.name);
-    const token = await user.generateAuthToken();
-    res.status(201).send({ user, token });
+    sendWelcomeEmail(user.email, user.name, user.secretToken);
+    res.status(201).send({ user });
   } catch (e) {
     res.status(400).send(e);
   }
 });
+
+router.patch("/users/verify", async (req, res) => {
+  try {
+    const { secretToken } = req.body;
+    const user = await User.findOne({ secretToken: secretToken });
+    user.active = true;
+    await user.save();
+    res.send({ user });
+  } catch (e) {
+    res.status(400).send();
+  }
+});
+
 
 router.post("/users/login", async (req, res) => {
   try {
@@ -24,8 +45,15 @@ router.post("/users/login", async (req, res) => {
       req.body.email,
       req.body.password
     );
+
+    // Check if the account is verified
+    if (!user.active) {
+      return res
+        .status(400)
+        .send({ error: "You need to verify your email to login" });
+    }
+
     const token = await user.generateAuthToken();
-    // res.send({ user: user.getPublicProfile(), token }); Manual Method
     res.send({ user, token });
   } catch (e) {
     res.status(400).send();
@@ -60,12 +88,9 @@ router.post("/users/logoutAll", auth, async (req, res) => {
 
 router.patch("/users/me", auth, async (req, res) => {
   const updates = Object.keys(req.body);
-  // console.log(updates);
 
   const allowedUpdates = ["name", "email", "password", "age"];
-  // const isValidOperation = updates.every(update => {
-  //   return allowedUpdates.includes(update);
-  // });
+
   const isValidOperation = updates.every(update =>
     allowedUpdates.includes(update)
   );

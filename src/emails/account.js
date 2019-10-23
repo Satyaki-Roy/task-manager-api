@@ -2,12 +2,12 @@ const sgMail = require("@sendgrid/mail");
 
 sgMail.setApiKey(process.env.SENDGRIP_API_KEY);
 
-const sendWelcomeEmail = (email, name) => {
+const sendWelcomeEmail = (email, name, secretToken) => {
   sgMail.send({
     to: email,
     from: "satyaki.r@cumulations.com",
     subject: "Thanks for joining in",
-    text: `Welcome to the app, ${name}. Let me know how you get along with the app`,
+    text: ` Welcome to the app, ${name}. \n Your Token for Email Verification is ${secretToken} \n Let me know how you get along with the app.`,
   });
 };
 

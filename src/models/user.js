@@ -42,6 +42,12 @@ const userSchema = new mongoose.Schema(
         }
       }
     },
+    secretToken: {
+      type: String
+    },
+    active: {
+      type: Boolean
+    },
     tokens: [
       {
         token: {
