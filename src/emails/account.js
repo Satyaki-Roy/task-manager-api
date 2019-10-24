@@ -11,6 +11,15 @@ const sendWelcomeEmail = (email, name, secretToken) => {
   });
 };
 
+const passwordResetEmail = (email, name, resetPasswordToken, host) => {
+  sgMail.send({
+    to: email,
+    from: "satyaki.r@cumulations.com",
+    subject: "Password Reset Link",
+    text: ` Your Password Reset Link:  ${host}/reset/${resetPasswordToken} `,
+  });
+};
+
 const sendGoodbyeEmail = (email, name) => {
   sgMail.send({
     to: email,
@@ -22,5 +31,6 @@ const sendGoodbyeEmail = (email, name) => {
 
 module.exports = {
   sendWelcomeEmail,
-  sendGoodbyeEmail
+  sendGoodbyeEmail,
+  passwordResetEmail
 };

@@ -5,7 +5,7 @@ const router = new express.Router();
 const multer = require("multer");
 const sharp = require("sharp");
 const randomstring = require("randomstring");
-const { sendWelcomeEmail, sendGoodbyeEmail } = require("../emails/account");
+const { sendWelcomeEmail, sendGoodbyeEmail, passwordResetEmail } = require("../emails/account");
 
 router.post("/users", async (req, res) => {
   const user = new User(req.body);
@@ -31,13 +31,13 @@ router.patch("/users/verify", async (req, res) => {
     const { secretToken } = req.body;
     const user = await User.findOne({ secretToken: secretToken });
     user.active = true;
+    user.secretToken = "";
     await user.save();
     res.send({ user });
   } catch (e) {
     res.status(400).send();
   }
 });
-
 
 router.post("/users/login", async (req, res) => {
   try {
@@ -83,6 +83,44 @@ router.post("/users/logoutAll", auth, async (req, res) => {
     res.send();
   } catch (e) {
     res.status(500).send();
+  }
+});
+
+router.patch("/forgot", async (req, res) => {
+  // Find the user by email
+  const user = await User.findOne({ email: req.body.email });
+  // No user exists with the given
+  if (!user) {
+    return res.status(400).send({ error: "Incorrect Email" });
+  }
+  // User Exists
+  try {
+    const resetPasswordToken = randomstring.generate();
+    user.resetPasswordToken = resetPasswordToken;
+    user.resetPasswordExpires = Date.now() + 3600000; // 1hr
+    await user.save();
+    passwordResetEmail(user.email, user.name, user.resetPasswordToken, req.headers.host);
+    res.send({ success: "Password Reset Link sent to your email" })
+  }catch (e) {
+    return res.status(400).send({ error: "Invalid" });
+  }
+  
+});
+
+router.patch('/reset/:token', async (req, res) => {
+  // Find the user by email
+  const user = await User.findOne({ resetPasswordToken: req.params.token });
+  // No user exists with the given
+  if (!user) {
+    return res.status(400).send({ error: "Incorrect Token" });
+  }
+  // User Exists
+  try {
+    user.password = req.body.password;
+    await user.save();
+    res.status(201).send({ user });
+  }catch (e) {
+    return res.status(400).send(e);
   }
 });
 

@@ -48,6 +48,14 @@ const userSchema = new mongoose.Schema(
     active: {
       type: Boolean
     },
+    resetPasswordToken: {
+      type: String,
+      default: "",
+    },
+    resetPasswordExpires: {
+      type: Date,
+      default: Date.now()
+    },
     tokens: [
       {
         token: {
